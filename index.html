@@ -127,7 +127,7 @@ header .langsel button.on{background:#fff;color:var(--brand)}
 <section id="login" class="hidden">
   <form class="card" id="loginForm">
     <div class="langsel" data-langsel></div>
-    <h2 data-t="app"></h2><div class="small muted" style="margin:-6px 0 8px">Version 2026-12-11 · 4</div>
+    <h2 data-t="app"></h2><div class="small muted" style="margin:-6px 0 8px">Version 2026-12-11 · 5</div>
     <p class="muted small" style="margin:0 0 14px" data-t="login.sub"></p>
     <label><span data-t="login.user"></span><input id="lUser" autocomplete="username" autocapitalize="none" spellcheck="false" required placeholder="martin.agostini"></label>
     <label style="margin-top:10px"><span data-t="login.pass"></span><input id="lPass" type="password" autocomplete="current-password" required></label>
@@ -243,7 +243,7 @@ header .langsel button.on{background:#fff;color:var(--brand)}
 <dialog id="menuDlg"><div class="in">
   <h3 data-t="account"></h3>
   <div class="small muted" id="menuWho"></div>
-  <div class="small muted">Version 2026-12-11 · 4</div>
+  <div class="small muted">Version 2026-12-11 · 5</div>
   <div><div class="small muted" data-t="language" style="margin-bottom:4px"></div><div class="langsel" data-langsel style="justify-content:flex-start"></div></div>
   <label><span data-t="pw.new"></span><input type="password" id="pw1" autocomplete="new-password" minlength="8"></label>
   <label><span data-t="pw.rep"></span><input type="password" id="pw2" autocomplete="new-password" minlength="8"></label>
@@ -345,7 +345,7 @@ const TX={
  "imp.nohead":["No header row found (e.g. Data / Datum, Cliente / Kunde, Città / Ort, Note).","Nessuna riga di intestazione trovata (es. Data, Nome / Cliente, Città, Note).","Keine Kopfzeile gefunden (z. B. Datum, Kunde, Ort, Notiz)."],
  "imp.none":["No activities found in the file.","Nessuna attività trovata nel file.","Keine Aktivitäten in der Datei gefunden."],
  "u.hint":["New users are created in Supabase (Authentication → Users → Add user). Here you can set name, role, report type and access.","I nuovi utenti si creano in Supabase (Authentication → Users → Add user). Qui puoi impostare nome, ruolo, tipo di report e accesso.","Neue Benutzer werden in Supabase angelegt (Authentication → Users → Add user). Hier legst du Name, Rolle, Berichtsart und Zugang fest."],
- userid:["User ID","ID utente","Benutzer-ID"],email:["E-mail (for reminders)","E-mail (per promemoria)","E-Mail (für Erinnerungen)"],remind:["Monday reminder","Promemoria lunedì","Montags-Erinnerung"],ulang:["Mail language","Lingua e-mail","Mail-Sprache"],name:["Name","Nome","Name"],role:["Role","Ruolo","Rolle"],reptype:["Report type","Tipo di report","Berichtsart"],active:["Active","Attivo","Aktiv"],save:["Save","Salva","Speichern"],savedok:["Saved ✓","Salvato ✓","Gespeichert ✓"],
+ conv:["{n} lines recognised and added below ✓","{n} righe riconosciute e aggiunte sotto ✓","{n} Zeilen erkannt und unten eingefügt ✓"], userid:["User ID","ID utente","Benutzer-ID"],email:["E-mail (for reminders)","E-mail (per promemoria)","E-Mail (für Erinnerungen)"],remind:["Monday reminder","Promemoria lunedì","Montags-Erinnerung"],ulang:["Mail language","Lingua e-mail","Mail-Sprache"],name:["Name","Nome","Name"],role:["Role","Ruolo","Rolle"],reptype:["Report type","Tipo di report","Berichtsart"],active:["Active","Attivo","Aktiv"],save:["Save","Salva","Speichern"],savedok:["Saved ✓","Salvato ✓","Gespeichert ✓"],
  kfieldlong:["Field (visits, deliveries, fairs…)","Esterno (visite, consegne, fiere…)","Außendienst (Besuche, Lieferungen, Messen…)"],
  account:["Account","Account","Konto"],"pw.new":["New password","Nuova password","Neues Passwort"],"pw.rep":["Repeat new password","Ripeti la nuova password","Neues Passwort wiederholen"],
  logout:["Sign out","Esci","Abmelden"],close:["Close","Chiudi","Schließen"],"pw.btn":["Change password","Cambia password","Passwort ändern"],
@@ -556,6 +556,11 @@ function renderEntries(){
     root.append(el("div",{class:"entry"},el("div",{class:"bar"},el("span",{},(calls?t("call"):t("activity"))+" "+(i+1)),el("button",{type:"button",class:"danger",onclick:()=>{formEntries.splice(i,1);renderEntries()}},t("remove"))),
       el("div",{class:"grid"},...grid),el("label",{style:"margin-top:8px"},t("note"),note)))});
 }
+function convertSummary(){const tx=textToEntries($("rSummary").value,formKind());if(!tx)return;
+  formEntries=formEntries.filter(hasData).concat(tx.entries);$("rSummary").value=tx.rest;renderEntries();
+  toast(t("conv",{n:tx.entries.length}))}
+$("rSummary").addEventListener("blur",convertSummary);
+$("rSummary").addEventListener("paste",()=>setTimeout(convertSummary,50));
 $("btnAddEntry").onclick=()=>{formEntries.push(blankEntry());renderEntries()};
 $("btnCancel").onclick=()=>setView("list");
 $("repForm").addEventListener("submit",async e=>{e.preventDefault();
