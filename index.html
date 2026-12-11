@@ -127,7 +127,7 @@ header .langsel button.on{background:#fff;color:var(--brand)}
 <section id="login" class="hidden">
   <form class="card" id="loginForm">
     <div class="langsel" data-langsel></div>
-    <h2 data-t="app"></h2><div class="small muted" style="margin:-6px 0 8px">Version 2026-12-11 · 3</div>
+    <h2 data-t="app"></h2><div class="small muted" style="margin:-6px 0 8px">Version 2026-12-11 · 4</div>
     <p class="muted small" style="margin:0 0 14px" data-t="login.sub"></p>
     <label><span data-t="login.user"></span><input id="lUser" autocomplete="username" autocapitalize="none" spellcheck="false" required placeholder="martin.agostini"></label>
     <label style="margin-top:10px"><span data-t="login.pass"></span><input id="lPass" type="password" autocomplete="current-password" required></label>
@@ -243,7 +243,7 @@ header .langsel button.on{background:#fff;color:var(--brand)}
 <dialog id="menuDlg"><div class="in">
   <h3 data-t="account"></h3>
   <div class="small muted" id="menuWho"></div>
-  <div class="small muted">Version 2026-12-11 · 3</div>
+  <div class="small muted">Version 2026-12-11 · 4</div>
   <div><div class="small muted" data-t="language" style="margin-bottom:4px"></div><div class="langsel" data-langsel style="justify-content:flex-start"></div></div>
   <label><span data-t="pw.new"></span><input type="password" id="pw1" autocomplete="new-password" minlength="8"></label>
   <label><span data-t="pw.rep"></span><input type="password" id="pw2" autocomplete="new-password" minlength="8"></label>
@@ -586,8 +586,8 @@ function cleanEntry(x){const o={};for(const k of["type","place","customer","phon
 /* turn lines like "K00427, Angebot" / "Rossi – nicht erreicht" into activities */
 const ALL_OUT=new Set([...CALL_OUT,...FIELD_OUT]);
 function textToEntries(txt,kind){
-  const lines=String(txt||"").replace(/\r/g,"").split("\n"),hits=[],rest=[];let rec=0;
-  for(const raw of lines){const l=raw.trim();const m=l.match(/^(.{1,60}?)\s*(?:,|;|\t|:|\s[–-]\s)\s*(.+)$/);
+  const lines=String(txt||"").replace(/[\u00a0\u202f]/g," ").split(/\r\n|\r|\n|\u2028|\u2029|\u0085/),hits=[],rest=[];let rec=0;
+  for(const raw of lines){const l=raw.trim();if(!l){continue}const m=l.match(/^(.{1,60}?)\s*(?:,|;|\t|:|\uff0c|\s[–—-]\s)\s*(.+)$/);
     if(m){const o=normOutcome(m[2]);const ok=ALL_OUT.has(o)&&m[2].trim().length<=45;if(ok)rec++;hits.push({line:raw,customer:m[1].trim(),outcome:ok?o:"",note:ok?(norm(m[2]).length>norm(tv(o)).length+12?m[2].trim():""):m[2].trim()})}
     else rest.push(raw)}
   if(rec<(kind==='calls'?2:3)||rec<hits.length*0.5)return null;
