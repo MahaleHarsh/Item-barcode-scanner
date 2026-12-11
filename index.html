@@ -127,7 +127,7 @@ header .langsel button.on{background:#fff;color:var(--brand)}
 <section id="login" class="hidden">
   <form class="card" id="loginForm">
     <div class="langsel" data-langsel></div>
-    <h2 data-t="app"></h2><div class="small muted" style="margin:-6px 0 8px">Version 2026-12-11 · 5</div>
+    <h2 data-t="app"></h2><div class="small muted" style="margin:-6px 0 8px">Version 6 · 11.12.2026</div>
     <p class="muted small" style="margin:0 0 14px" data-t="login.sub"></p>
     <label><span data-t="login.user"></span><input id="lUser" autocomplete="username" autocapitalize="none" spellcheck="false" required placeholder="martin.agostini"></label>
     <label style="margin-top:10px"><span data-t="login.pass"></span><input id="lPass" type="password" autocomplete="current-password" required></label>
@@ -142,7 +142,7 @@ header .langsel button.on{background:#fff;color:var(--brand)}
     <div class="wrap">
       <div class="top">
         <h1 data-t="app"></h1>
-        <div class="who"><div id="whoName"></div><span id="whoRole" class="chip"></span></div>
+        <div class="who"><div id="whoName"></div><span id="whoRole" class="chip"></span><div style="font-size:10px;opacity:.7;margin-top:2px">v6 · 11.12.2026</div></div>
         <button id="btnMenu" aria-label="Account">⚙︎</button>
       </div>
       <nav id="tabs"></nav>
@@ -243,7 +243,7 @@ header .langsel button.on{background:#fff;color:var(--brand)}
 <dialog id="menuDlg"><div class="in">
   <h3 data-t="account"></h3>
   <div class="small muted" id="menuWho"></div>
-  <div class="small muted">Version 2026-12-11 · 5</div>
+  <div class="small muted">Version 6 · 11.12.2026</div>
   <div><div class="small muted" data-t="language" style="margin-bottom:4px"></div><div class="langsel" data-langsel style="justify-content:flex-start"></div></div>
   <label><span data-t="pw.new"></span><input type="password" id="pw1" autocomplete="new-password" minlength="8"></label>
   <label><span data-t="pw.rep"></span><input type="password" id="pw2" autocomplete="new-password" minlength="8"></label>
@@ -579,7 +579,7 @@ $("repForm").addEventListener("submit",async e=>{e.preventDefault();
       if(ex){if(!confirm(t("merge",{d:fmt(date)})))return;
         row.entries=[...(ex.entries||[]),...entries];row.summary=[ex.summary,row.summary].filter(Boolean).join("\n");const{error}=await sb.from("reports").update(row).eq("id",ex.id);if(error)throw error}
       else{const{error}=await sb.from("reports").insert(row);if(error)throw error}}
-    toast(t("saved"));openDays.add(date);setView("list");
+    toast(t("saved")+" – "+fmt(date));showSaved([date]);setView("list");
   }catch(err){showMsg("fMsg",t("nosave")+err.message)}
   finally{$("btnSave").disabled=false}});
 async function deleteReport(r){if(!r||!confirm(t("delq",{p:personName(r.user_id),d:fmt(r.report_date)})))return false;
@@ -649,13 +649,16 @@ async function applyGroups(groups){
   const dated=[...groups.keys()].filter(Boolean);const all=[...groups.values()].flat();
   if(dated.length<=1){if(dated[0])$("rDate").value=dated[0];formEntries=formEntries.filter(hasData).concat(all);renderEntries();toast(t("imp.one",{n:all.length}));return}
   const uid=$("rPerson").value||me.id;if(!confirm(t("imp.multi",{n:dated.length,p:personName(uid)})))return;
-  const n=await saveGroups(uid,groups);toast(t("imp.days",{n}));setView("list")}
+  const n=await saveGroups(uid,groups);showSaved(groups.keys());toast(t("imp.days",{n}));setView("list")}
 $("btnImport").onclick=()=>$("fileImport").click();
 $("fileImport").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
   try{await loadXLSX();const wb=XLSX.read(await f.arrayBuffer(),{type:"array",cellDates:true});const ws=wb.Sheets[wb.SheetNames[0]];
     await applyGroups(rowsToGroups(XLSX.utils.sheet_to_json(ws,{header:1,defval:"",raw:true})))}catch(err){showMsg("fMsg",err.message)}};
 
 /* ---------- paste text (e-mail / WhatsApp / copied table) ---------- */
+function showSaved(days){days=[...days].filter(Boolean).sort();if(!days.length)return;
+  if(!$("fFrom").value||days[0]<$("fFrom").value)$("fFrom").value=days[0];if(!$("fTo").value||days[days.length-1]>$("fTo").value)$("fTo").value=days[days.length-1];
+  days.forEach(d=>openDays.add(d));if(isAdmin())$("fPerson").value=""}
 let pastePlan=null;
 $("btnPaste").onclick=()=>{$("pasteText").value="";$("pastePrev").classList.add("hidden");$("pasteMsg").classList.add("hidden");$("pasteSave").disabled=true;pastePlan=null;$("pasteDlg").showModal()};
 $("pasteCancel").onclick=()=>$("pasteDlg").close();
@@ -674,11 +677,11 @@ $("pasteCheck").onclick=()=>{$("pasteMsg").classList.add("hidden");
   try{const plan=parsePaste($("pasteText").value);const days=[...new Set([...plan.groups.keys(),...Object.keys(plan.summaries)])].filter(Boolean).sort();
     if(!days.length){pastePlan=null;$("pastePrev").classList.add("hidden");return showMsg("pasteMsg",t("paste.none"))}
     pastePlan=plan;const uid=$("rPerson").value||me.id;const pv=$("pastePrev");
-    pv.replaceChildren(el("b",{},t("paste.found",{n:days.length,p:personName(uid)})),...days.map(d=>{const s=plan.summaries[d]||"",n=(plan.groups.get(d)||[]).length;
+    pv.replaceChildren(el("b",{},t("paste.found",{n:days.length,p:personName(uid)})),...days.map(d=>{let s=plan.summaries[d]||"",n=(plan.groups.get(d)||[]).length;const tx=textToEntries(s,kindOf($("rPerson").value||me.id));if(tx){n+=tx.entries.length;s=tx.rest}
       return el("div",{},el("b",{},fmt(d)+" "),ABS_RE.test(s)&&!n?el("span",{class:"chip abs"},t("absent")):null," ",(s.length>110?s.slice(0,110)+"…":s),n?" ("+n+" "+t("activities")+")":"")}));
     pv.classList.remove("hidden");$("pasteSave").disabled=false}catch(err){showMsg("pasteMsg",err.message)}};
 $("pasteSave").onclick=async()=>{if(!pastePlan)return;$("pasteSave").disabled=true;
-  try{const uid=$("rPerson").value||me.id;const n=await saveGroups(uid,pastePlan.groups,pastePlan.summaries);$("pasteDlg").close();toast(t("imp.days",{n}));setView("list")}
+  try{const uid=$("rPerson").value||me.id;const n=await saveGroups(uid,pastePlan.groups,pastePlan.summaries);$("pasteDlg").close();showSaved([...pastePlan.groups.keys(),...Object.keys(pastePlan.summaries)]);toast(t("imp.days",{n})+" – "+[...new Set([...pastePlan.groups.keys(),...Object.keys(pastePlan.summaries)])].filter(Boolean).sort().map(fmt).join(", "));setView("list")}
   catch(err){showMsg("pasteMsg",err.message);$("pasteSave").disabled=false}};
 
 /* ---------- export ---------- */
